@@ -23,22 +23,13 @@ export class PostgresUserRepository implements IUserRepository{
         return data
     }
 
-    async findAllUserExceptAdmin(): Promise<UserResponseDto[]> {
+    async findAllUserExceptAdmin(): Promise<User[]> {
         return prisma.user.findMany({
             where:{
                 role:{
                     not:"ADMIN",
                 }
-            },
-            
-            select: {
-            id: true,
-            name: true,
-            email: true,
-            role: true,
-            isActive: true,
-            createAt: true,
-        }
+            }
         });
     }
 

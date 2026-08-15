@@ -1,8 +1,7 @@
 import  type {Request,Response} from "express"
-
 import { PostgresUserRepository } from "../repositories/postgres/user.repository.js"
 import { AdminService } from "../services/admin.service.js"
-
+import type { LoginDto } from "../dto/user/userRequest.dto.ts"
 
 export class AdminController {
     private _adminService:AdminService
@@ -13,7 +12,7 @@ export class AdminController {
 
     login = async (req:Request,res:Response) =>{
         try{
-            const {email,password} = req.body
+            const {email,password}:LoginDto = req.body
             
             if(!email || !password){
                 throw new Error("Email and password Required");
@@ -23,7 +22,7 @@ export class AdminController {
                 throw new Error("Invalid Email");
             }
 
-            let {user,token} = await this._adminService.loginAdmin(email,password)
+            let {user,token} = await this._adminService.loginAdmin({email,password})
 
             res.cookie('cookie_token',token,{
                 httpOnly:true,
@@ -35,13 +34,7 @@ export class AdminController {
             res.status(200).json({
                 success:true,
                 message:"login successfully",
-                user:{
-                    id:user.id,
-                    name:user.name,
-                    email:user.email,
-                    role:user.role,
-                    isActive:user.isActive
-                }
+                user:user
             })
         }catch(error:any){
             console.log(error)
@@ -80,13 +73,7 @@ export class AdminController {
             res.status(200).json({
                 success: true,
                 message:"USERS FETCH SUCCESSFULLY",
-                user: {
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                    role: user.role,
-                    isActive: user.isActive
-                }
+                user
             })
 
         } catch (error: any) {
@@ -105,13 +92,7 @@ export class AdminController {
             res.status(200).json({
                 success: true,
                 message: 'User Status Updated',
-                user: {
-                    id: user.id,
-                    name: user.name,
-                    email: user.email,
-                    role: user.role,
-                    isActive: user.isActive
-                }
+                user
             })
 
         } catch (error: any) {

@@ -1,29 +1,31 @@
-import  type {User} from "../generated/client.js"
-import type { IUserRepository,UserResponseDto } from "../repositories/interfaces/user.repository.js"
+import  type {User} from "../generated/client.ts"
+import type { IUserRepository} from "../repositories/interfaces/user.repository.ts"
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken"
-import { userQueue } from "../queues/user.queue.js";
-
-
+import type { UserResponseDto } from "../dto/user/userResponse.dto.ts";
+import { userQueue } from "../queues/user.queue.ts";
+import { UserMapper } from "../mappers/user.mapper.ts";
+import type { LoginDto } from "../dto/user/userRequest.dto.ts";
 
 export class AdminService {
     constructor(private _userRepo:IUserRepository){
     }
 
-    async loginAdmin(email:string,password:string):Promise<{user:User,token:string}>{
-        let user = await this._userRepo.findByEmail(email)
-        if(!user){
+    async loginAdmin(data:LoginDto):Promise<{user:UserResponseDto,token:string}>{
+        const {email,password} = data
+        let resposne = await this._userRepo.findByEmail(email)
+        if(!resposne){
             throw new Error("User not found");
         }
 
-        let checkPassword = await bcrypt.compare(password, user.password)
+        let checkPassword = await bcrypt.compare(password, resposne.password)
         if(!checkPassword){
             throw new Error("Invalid password");
         }
 
-        const token = jwt.sign({name:user.name,email:user.email,id:user.id,role:user.role},String(process.env.JWT_SECRET),{expiresIn:'1d'})
+        const token = jwt.sign({name:resposne.name,email:resposne.email,id:resposne.id,role:resposne.role},String(process.env.JWT_SECRET),{expiresIn:'1d'})
 
-
+        let user = UserMapper.toResponse(resposne);
         return {user,token}
     }
 
@@ -33,10 +35,10 @@ export class AdminService {
             throw new Error("users not found");
         }
 
-        return users
+        return UserMapper.usersResposne(users);
     }
 
-    async updateUserStatus(userId:string,isActive:boolean){
+    async updateUserStatus(userId:string,isActive:boolean):Promise<UserResponseDto>{
         const updateUser = await this._userRepo.updateUser(userId,{isActive});
 
         //do queuenig
@@ -47,15 +49,15 @@ export class AdminService {
             attempts:5,backoff:{type:"exponential",delay:2000}
         }) 
 
-        return updateUser
+        return UserMapper.toResponse(updateUser)
     }
 
-    async userData(id:string):Promise<User>{
+    async userData(id:string):Promise<UserResponseDto>{
         let user = await this._userRepo.findById(id);
         if(!user){
             throw new Error("user not found");
         }
 
-        return user
+        return UserMapper.toResponse(user)
     }
 }

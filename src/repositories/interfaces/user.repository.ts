@@ -8,7 +8,7 @@ export interface IUserRepository{
         password:string,
         role:Role
     }):Promise<User>;
-    findAllUserExceptAdmin():Promise<UserResponseDto[]>;
+    findAllUserExceptAdmin():Promise<User[]>;
     updateUser(id:string,data:Partial<User>):Promise<User>;
 }
 

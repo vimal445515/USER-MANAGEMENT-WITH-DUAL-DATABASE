@@ -1,11 +1,14 @@
 import type { IUserRepository } from "../repositories/interfaces/user.repository.js";
 import {Role, type User} from '../generated/client.js'
+import type { CreateUserDto,LoginDto } from "../dto/user/userRequest.dto.ts"
 import  jwt  from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { userQueue } from "../queues/user.queue.js";
+import { UserMapper } from "../mappers/user.mapper.ts";
+import type { UserResponseDto } from "../dto/user/userResponse.dto.ts";
 export  class UserService {
     constructor(private _userRepo:IUserRepository){}
-    async registerUser(data:{name:string,email:string,password:string,role?:Role}):Promise<User>{
+    async registerUser(data:CreateUserDto):Promise<UserResponseDto>{
         const existingUser = await this._userRepo.findByEmail(data.email);
         if(existingUser){
             throw new Error("User already exists")
@@ -36,12 +39,12 @@ export  class UserService {
         },removeOnComplete:true,removeOnFail:false})
         console.log("worker stared adding into queue",job.id)
 
-        return user;
+        return UserMapper.toResponse(user);
     }
 
 
-    async loginUser(email: string, password: string): Promise<{ user: User, token: string }> {
-
+    async loginUser(data:LoginDto): Promise<{ user: UserResponseDto, token: string }> {
+      const {email,password} = data;
     let user = await this._userRepo.findByEmail(email)
 
     if (!user) {
@@ -58,18 +61,18 @@ export  class UserService {
     }
 
     let token = jwt.sign({id:user.id,email:user.email,name:user.name},String(process.env.JWT_SECRET),{expiresIn:"1d"})
-
-    return { user, token}
+    let response = UserMapper.toResponse(user);
+    return { user:response, token}
   }
 
-  async userData(email : string) : Promise<User>{
+  async userData(email : string) : Promise<UserResponseDto>{
     let user = await this._userRepo.findByEmail(email)
 
     if(!user){
       throw new Error("User not found with this email");
     }
 
-    return user
+    return UserMapper.toResponse(user)
   }
 
 

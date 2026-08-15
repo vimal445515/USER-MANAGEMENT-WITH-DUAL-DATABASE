@@ -1,6 +1,7 @@
 import type {Request,Response} from "express"
 import { UserService } from "../services/user.server.js"
 import { PostgresUserRepository } from "../repositories/postgres/user.repository.js"
+import type { CreateUserDto,LoginDto } from "../dto/user/userRequest.dto.ts"
 
 export class UserController {
     private _userService:UserService
@@ -11,7 +12,7 @@ export class UserController {
 
     register = async (req:Request,res:Response)=>{
         try{
-            const {name,email,password} = req.body
+            const {name,email,password}:CreateUserDto = req.body
             if(!name||!email||!password){
                 throw new Error("All fields required");
             }
@@ -28,13 +29,7 @@ export class UserController {
             res.status(200).json({
                 success:true,
                 message:"User registered successfully",
-                user:{
-                    id:user.id,
-                    name:user.name,
-                    email:user.email,
-                    role:user.role,
-                    isActive:user.isActive
-                }
+                user
             })
         }catch(error:any){
             res.status(400).json({success:false,message:error.message});
@@ -45,7 +40,7 @@ export class UserController {
 
     login = async (req:Request,res:Response)=>{
         try{
-            const {email,password} = req.body
+            const {email,password}:LoginDto = req.body
             if (!email || !password) {
             throw new Error("Email and password are required");
             }
@@ -53,7 +48,7 @@ export class UserController {
                 throw new Error("Invalid email");
             }
 
-            const {user,token} = await this._userService.loginUser(email,password)
+            const {user,token} = await this._userService.loginUser({email,password})
 
             res.cookie("cookie_token",token,{
                 httpOnly:true,
@@ -65,13 +60,7 @@ export class UserController {
             res.status(200).json({
                 success:true,
                 message:"Login successfully",
-                user:{
-                    id:user.id,
-                    name:user.name,
-                    email:user.email,
-                    role:user.role,
-                    isActive:user.isActive
-                }
+                user
             })
 
 
@@ -115,13 +104,7 @@ export class UserController {
       res.status(200).json({
         success: true,
         message:"User Fetched",
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          isActive: user.isActive
-        }
+        user
       })
 
     } catch (error: any) {
