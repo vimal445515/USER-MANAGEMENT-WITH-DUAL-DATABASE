@@ -6,7 +6,7 @@ import type { UserResponseDto } from "../dto/user/userResponse.dto.ts";
 import { userQueue } from "../queues/user.queue.ts";
 import { UserMapper } from "../mappers/user.mapper.ts";
 import type { LoginDto } from "../dto/user/userRequest.dto.ts";
-
+import type { createUserData } from "../repositories/postgres/user.repository.ts";
 export class AdminService {
     constructor(private _userRepo:IUserRepository){
     }
@@ -39,7 +39,7 @@ export class AdminService {
     }
 
     async updateUserStatus(userId:string,isActive:boolean):Promise<UserResponseDto>{
-        const updateUser = await this._userRepo.updateUser(userId,{isActive});
+        const updateUser = await this._userRepo.update(userId,{isActive});
 
         //do queuenig
         await userQueue.add('update-user',{
